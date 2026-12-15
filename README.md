@@ -51,6 +51,7 @@ C'est la logique de la fonction **WIRP** de Bloomberg (*World Interest Rate Prob
 
 ```
 fed_market_pricing.ipynb   notebook complet et commenté
+note_methodologique.pdf    note de 8 pages : méthode, résultats, lien avec WIRP, analyse critique
 data/taux_mensuels.csv     copie des données (utilisée si FRED ne répond pas)
 figures/                   graphiques
 ```
