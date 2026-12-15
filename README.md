@@ -4,6 +4,8 @@
 
 À partir de la courbe des taux d'État US, ce projet reconstruit chaque mois la trajectoire de la Fed implicitement pricée par le marché, puis la compare à ce que la Fed a réellement fait entre 2020 et 2026.
 
+C'est la logique de la fonction **WIRP** de Bloomberg (*World Interest Rate Probability*), que les desks rates consultent chaque matin. WIRP s'appuie sur les futures Fed Funds et les swaps OIS. Ici, l'exercice est reconstruit à la main à partir de la courbe des titres d'État, pour comprendre ce qu'il y a derrière le chiffre. Le projet ajoute aussi ce que WIRP n'affiche pas : la comparaison avec les décisions réelles.
+
 [![Ouvrir dans Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/slamamohammed/fed-market-pricing/blob/main/fed_market_pricing.ipynb)
 
 ![Hairy chart](figures/3_hairy_chart.png)
@@ -20,7 +22,7 @@
 
 - **2022 :** le marché a massivement sous-estimé le cycle de hausses. Il pricait environ 4 hausses, la Fed en a fait l'équivalent de 17.
 - **2023-2024 :** il a anticipé les baisses trop tôt et en trop grand nombre.
-- **Sur toute la période :** l'erreur absolue moyenne à 12 mois est d'environ **0,8 point de %**. Les forwards sont un prix, pas une prévision.
+- **Sur toute la période :** l'erreur absolue moyenne à 12 mois est d'environ **0,8 point de %**, contre **1,3 point** pour une prévision naïve (« la Fed ne bouge pas »). Le marché apporte donc de l'information, mais il se trompe le plus aux points de retournement, là où les clients ont le plus besoin d'un avis.
 
 ![Anticipé vs réalisé](figures/4_anticipe_vs_realise.png)
 
@@ -34,12 +36,16 @@
 
 ![Nelson-Siegel](figures/2_nelson_siegel.png)
 
-## Limites
+## Analyse critique : ce qu'un desk reprocherait à ce projet
 
-- **Prime de terme :** les forwards contiennent une rémunération du risque, pas seulement des anticipations. Le biais augmente avec l'horizon.
-- **Instrument :** les desks utilisent plutôt les futures Fed Funds / SOFR et les swaps OIS. Les titres d'État en sont une bonne approximation, mais imparfaite.
-- **Simplifications :** données mensuelles, et rendements traités comme des taux zéro-coupon.
-- **Extension possible :** faire la même chose sur la BCE (€STR / Bund).
+1. **Le mauvais instrument.** Les titres d'État reflètent la Fed de façon indirecte. Leur taux dépend aussi de l'offre de T-bills, du plafond de la dette (avril 2023 : le pire ajustement du projet, ~25 pb d'erreur) et du QE/QT. Un desk utiliserait les futures SOFR / Fed Funds et les swaps OIS, comme WIRP.
+2. **La prime de terme n'est pas retirée.** Les forwards mélangent anticipations et rémunération du risque. Les « hausses pricées » du dernier point (environ +1 à 12 mois) peuvent donc n'être que de la prime de terme : **cette lecture « aujourd'hui » n'est pas fiable** sans correction (modèle ACM ou Kim-Wright).
+3. **Pas de granularité par réunion.** WIRP donne une probabilité pour chaque réunion du FOMC. Ce projet raisonne par horizon fixe, sur des moyennes mensuelles.
+4. **Un modèle de courbe rudimentaire.** Nelson-Siegel colle mal aux courbes inversées et « bossues » de 2023, et λ bute sur les bornes de sa grille dans 18 mois sur 80. Les rendements au pair sont traités comme des taux zéro-coupon, sans bootstrapping. *Nuance :* le chemin à 12 mois est corrélé à 0,99 avec un simple forward 1a1a calculé sans modèle, donc les conclusions ne dépendent pas de ce choix.
+5. **Un recalage arbitraire.** Le chemin est décalé en bloc pour partir du Fed Funds, ce qui suppose un écart titres d'État / Fed Funds constant à tous les horizons.
+6. **Un backtest statistiquement faible.** 68 mois, mais des fenêtres de 12 mois qui se chevauchent : environ 5 observations réellement indépendantes, dominées par l'épisode 2022. Pas de test statistique, une seule banque centrale.
+
+**Pistes d'amélioration :** reconstruire le chemin réunion par réunion à partir des futures SOFR / OIS (la vraie logique WIRP) ; corriger la prime de terme avec les estimations ACM de la Fed de New York ; passer en données quotidiennes ; appliquer la méthode à la BCE (€STR) ; ajouter un test statistique.
 
 ## Structure
 
